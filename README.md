@@ -16,10 +16,10 @@ pages on every call.
 | packageId | `musicare_metadata_musicbrainz_mock` |
 | type | `metadata` |
 | name | `Mock Metadata` |
-| version | `0.1.0` |
+| version | `0.3.0` |
 | pluginSdkVersion | `8.0.0` (`musicare_metadata_plugin_sdk.CONTRACT_VERSION`) |
 | runtime dependencies | none (Pure-Python) |
-| artifact | `plugin.zip` in the `v0.1.0` release |
+| artifact | `plugin.zip` in the `v0.3.0` release |
 
 Not meant for end users, and not an example for plugin authors: the point is to be small and
 predictable, not reusable.
@@ -89,7 +89,7 @@ native binaries and drops bytecode.
 The app discovers plugins from GitHub: repositories tagged with the `musicare-plugin` topic,
 the **latest** release, the **first** asset ending in `.zip`, and `plugin.json` read from
 inside that zip. The asset must therefore be named `plugin.zip`, and the version in
-`plugin.json` must match the release tag (`v0.1.0`). Installation downloads
+`plugin.json` must match the release tag (`v0.3.0`). Installation downloads
 `releases/download/v<version>/plugin.zip`.
 
 After *Settings → Plugins → Replace…* with this plugin frozen on device, the Home shows the
@@ -99,10 +99,15 @@ two mock sections and the plugin detail page has **no** Account section.
 
 ```bash
 .venv/bin/musicare-build
-gh release create v0.1.0 plugin.zip --title "Mock Metadata 0.1.0" --notes-file notes.md
+gh release create v0.3.0 plugin.zip --title "Mock Metadata 0.3.0" --notes-file notes.md
 ```
 
 Bump `plugin.json` **and** `PLUGIN_VERSION` in `src/plugin.py` together: the manifest decides
 what the app installs, the class decides what the runtime reports, and a test compares them.
 `pluginSdkVersion` is checked against the installed host (`metadataContractVersion`): a plugin
 built for another contract is rejected at install time.
+
+`0.3.0` is the first release with source in this repository: `0.1.0` and `0.2.0` were copies
+of the MusicBrainz plugin (contract `7.0.0`, rejected by the app) published as zip-only
+artifacts, so their tags and releases stay where they are and the new build continues from
+them.

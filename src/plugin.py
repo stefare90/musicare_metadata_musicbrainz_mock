@@ -27,7 +27,7 @@ from musicare_metadata_plugin_sdk import (
 
 PLUGIN_ID = "org.musicare.metadata.mock"
 PLUGIN_NAME = "Mock Metadata"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.3.0"
 
 _SITE = "https://mock.invalid"
 
