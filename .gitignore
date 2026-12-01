@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+.Python
+build_plugin_temp/
+plugin.zip
+*.egg-info/
+dist/
+
+.venv/
+venv/
+.env
+
+# Pure-Python rule: never commit native binaries.
+*.so
+*.dylib
+*.dll
+
+.pytest_cache/
+.idea/
+*.iml
+.DS_Store
+*~
+*.swp
+
+# Agent configuration: symlinks to the meta-repo (see musicare_workspace).
+.pi
+.pi/*
+AGENTS.md
+PLAN.md

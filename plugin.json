@@ -1,0 +1,11 @@
+{
+    "id": "org.musicare.metadata.mock",
+    "packageId": "musicare_metadata_musicbrainz_mock",
+    "type": "metadata",
+    "name": "Mock Metadata",
+    "version": "0.1.0",
+    "pluginSdkVersion": "8.0.0",
+    "author": "MusicAre Team",
+    "description": "Offline, deterministic metadata pages for testing the MusicAre app; no account, no network.",
+    "repository": "https://github.com/stefare90/musicare_metadata_musicbrainz_mock"
+}

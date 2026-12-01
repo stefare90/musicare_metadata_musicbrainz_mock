@@ -1,0 +1,1 @@
+# No runtime dependencies: the plugin is Pure-Python and the archive must stay tiny.

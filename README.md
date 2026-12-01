@@ -1,143 +1,108 @@
-# MusicBrainz (mock) — MusicAre metadata plugin
+# Mock Metadata — a test bench for the metadata subsystem
 
-A **mock build** of the official MusicAre metadata plugin, published separately so the
-MusicAre app can install **two plugins of type `metadata`** and exercise **plugin
-switching**. It is not a fork: the behaviour is the official provider's, only the identity
-differs. It is not meant for end users.
+A small **metadata plugin written for testing**, not a provider. It serves fixed, offline
+pages and implements **no account at all**, which is the branch the real plugin cannot
+cover: `org.musicare.metadata.musicbrainz` always ships `IAuth`/`IUser`/`IListen`, so with it
+the app's *no login* path — `auth.status` → `unsupported`, no Account section,
+`user.me` and `listen.record` → `unsupported` (history sink off) — is unreachable on a
+device.
+
+It is also the only deterministic metadata source: no network, no remote images, the same
+pages on every call.
 
 | | |
 | :--- | :--- |
-| id | `org.musicare.metadata.musicbrainz.mock` |
-| version | `0.2.0` |
-| pluginSdkVersion | `7.0.0` |
+| id | `org.musicare.metadata.mock` |
+| packageId | `musicare_metadata_musicbrainz_mock` |
 | type | `metadata` |
+| name | `Mock Metadata` |
+| version | `0.1.0` |
+| pluginSdkVersion | `8.0.0` (`musicare_metadata_plugin_sdk.CONTRACT_VERSION`) |
+| runtime dependencies | none (Pure-Python) |
+| artifact | `plugin.zip` in the `v0.1.0` release |
 
-The artifact is **`plugin.zip` in the [v0.2.0 release](../../releases/tag/v0.2.0)**
-(178,283 bytes, 40 files,
-`sha256 05a2e1a8326f35e120d9732cf79346884fff9f89661fc531030b7e7ea570244f`).
+Not meant for end users, and not an example for plugin authors: the point is to be small and
+predictable, not reusable.
 
-## What changed in 0.2.0
+## What it makes observable
 
-`0.1.0` declared `pluginSdkVersion 6.0.0`, so an app built on the metadata host SDK
-**7.0.0** refuses it at the version gate and the *replace plugin* flow cannot be exercised
-on a device. `0.2.0` is rebuilt from upstream **4.0.0** (contract `7.0.0`) and differs from
-it only in identity.
+| Behaviour | How the mock produces it |
+| :--- | :--- |
+| no Account section | no `IAuth` → `auth.status` is `unsupported`, the host hides the section |
+| history sink off | no `IListen` → `listen.record` is `unsupported` |
+| no user library | no `IUser` → `user.me`, saved tracks/albums/artists are `unsupported` |
+| no playlists | no `IPlaylist` → `playlist.*` is `unsupported` |
+| Home with two sections | `browse.sections` → *Mock Artists*, *Mock Albums* (`item_type` derived: artist / album) |
+| search over fixed content | `search.chips` (tracks, albums, artists, no playlists), `all`, per-category pages |
+| album page | album seeded from the track + `album.tracks` (two tracks) |
+| artist page | `artist.get_artist`, `artist.top_tracks`, `artist.albums`, empty `artist.related` |
+| track page | `track.get_track` |
+| no remote images | every `images` list is empty: the app keeps its placeholder |
+| no radio / no favourites | `track.radio`, `save`/`unsave` are `unsupported`; the app never calls them without auth |
 
-The mock **implements `listen`**, because it is a copy of the real plugin. That means it
-**cannot** be used to exercise the `unsupported` branch of the app's history sink: that
-branch stays covered by the app's unit tests.
+**What it does not cover: authentication.** Login, rejected tokens, `me` as a signed-in
+user and real `listen` submissions stay with the real MusicBrainz plugin (E2E of the
+metadata epic); this mock deliberately answers `unsupported` on those domains.
 
-## Why this repository has no source
+## The catalog
 
-The app never reads the repository. Plugin discovery takes each repository's **latest
-release**, downloads the **first asset whose name ends in `.zip`** and reads **only
-`plugin.json` from inside it**. A single `plugin.zip` asset per release is the whole
-contract, so this repository only documents the mock; the code lives upstream.
+One artist, one album, two tracks — enough for two Home sections, search results and the
+detail pages, and small enough to be stable forever:
 
-## Identity diff
+| id | name |
+| :--- | :--- |
+| `mock-artist` | Mock Artist |
+| `mock-album` | Mock Album (`total_tracks: 2`) |
+| `mock-track-one` | Mock Track One (2:00) |
+| `mock-track-two` | Mock Track Two (3:00) |
 
-The entire difference from the official plugin, pinned at tag
-[`v4.0.0`](https://github.com/stefare90/musicare_metadata_musicbrainz_plugin/tree/v4.0.0)
-(commit `cf4b3a1`). Save it as `identity.patch`: it applies cleanly with `git apply`.
+Search matches case-insensitively on the name; `external_uri` values point at
+`https://mock.invalid/...` (a reserved TLD, so nothing can be fetched even by mistake).
+Unknown ids raise `NotFoundError` → `not_found` on the wire.
 
-Upstream `v4.0.1` exists and only changes the message of a rejected `submit-listens`; a
-switching fixture does not need it, so the mock stays on the `4.0.0` tree.
+## Layout
 
-```diff
---- a/plugin.json
-+++ b/plugin.json
-@@ -1,11 +1,11 @@
- {
--    "id": "org.musicare.metadata.musicbrainz",
--    "packageId": "musicare_metadata_musicbrainz_plugin",
-+    "id": "org.musicare.metadata.musicbrainz.mock",
-+    "packageId": "musicare_metadata_musicbrainz_mock",
-     "type": "metadata",
--    "name": "MusicBrainz & ListenBrainz",
--    "version": "4.0.0",
-+    "name": "MusicBrainz (mock)",
-+    "version": "0.2.0",
-     "pluginSdkVersion": "7.0.0",
-     "author": "MusicAre Team",
--    "description": "Metadata, recommendations and user library provided by MusicBrainz, ListenBrainz, Wikidata and Wikimedia.",
--    "repository": "https://github.com/stefare90/musicare_metadata_musicbrainz_plugin"
-+    "description": "Mock metadata provider used to test plugin switching in the MusicAre app.",
-+    "repository": "https://github.com/stefare90/musicare_metadata_musicbrainz_mock"
- }
---- a/src/plugin.py
-+++ b/src/plugin.py
-@@ -32,9 +32,9 @@
- from .segments.track import MusicBrainzTrack
- from .segments.user import MusicBrainzUser
- 
--PLUGIN_ID = "org.musicare.metadata.musicbrainz"
--PLUGIN_NAME = "MusicBrainz & ListenBrainz"
--PLUGIN_VERSION = "4.0.0"
-+PLUGIN_ID = "org.musicare.metadata.musicbrainz.mock"
-+PLUGIN_NAME = "MusicBrainz (mock)"
-+PLUGIN_VERSION = "0.2.0"
- USER_AGENT = user_agent_for(PLUGIN_VERSION)
- 
- 
---- a/test/test_plugin_loader.py
-+++ b/test/test_plugin_loader.py
-@@ -15,8 +15,8 @@
-     plugin = get_plugin()
- 
-     assert isinstance(plugin, BaseMetadataPlugin)
--    assert plugin.id == "org.musicare.metadata.musicbrainz"
--    assert plugin.name == "MusicBrainz & ListenBrainz"
-+    assert plugin.id == "org.musicare.metadata.musicbrainz.mock"
-+    assert plugin.name == "MusicBrainz (mock)"
-     # The runtime reports ``plugin.version``, and the build validates ``plugin.json``:
-     # they are two separate sources that must never drift (a release bumped only the
-     # manifest and the runtime kept reporting the old version).
+```
+plugin.json          manifest read by the app before installing
+src/main.py          get_plugin() entry point expected by the runtime
+src/plugin.py        fixed catalog, browse/search/album/artist/track
+test/test_plugin.py  manifest/contract drift, pages, paging, unsupported domains
 ```
 
-## Rebuild
+## Build and test
+
+The SDK and the builder are **development** dependencies (`requirements-dev.txt`, both from
+`musicare_plugin_sdk@main`); they never ship in the archive. The runtime needs nothing.
 
 ```bash
-# 1. the upstream tree, pinned, with no .git
-git clone --depth 1 --branch v4.0.0 \
-  https://github.com/stefare90/musicare_metadata_musicbrainz_plugin.git /tmp/mock
-rm -rf /tmp/mock/.git
-cd /tmp/mock
-git apply /path/to/identity.patch    # the diff above
-
-# 2. suite and package
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest test/ -q   # 222 passed, 13 deselected (live) — v0.2.0 build
-.venv/bin/musicare-build              # plugin.zip: 178,283 bytes, 40 files
-
-# 3. the manifest inside the zip is what the app reads: check it
-unzip -p plugin.zip plugin.json
-
-# 4. publish
-gh release upload v0.2.0 plugin.zip --clobber
+.venv/bin/python -m pytest -q          # 17 tests
+.venv/bin/musicare-build               # plugin.zip (2.3 KB, 4 files)
 ```
 
-`plugin.version` is reported by `src/plugin.py` while `plugin.json` is validated by the
-builder: both must carry the same version (the upstream `test_plugin_loader.py` enforces
-it), so bump them together.
+The builder validates the manifest, checks the `get_plugin()` factory, audits the bundle for
+native binaries and drops bytecode.
 
-## Verification of this build
+## Install on a device
 
-- `pytest test/ -q` → **222 passed**, 13 deselected (equivalent tree, identity-only diff)
-- platform harness on Linux (`weekly`, 6 required methods) → **PASS**, runtime reports
-  `MusicBrainz (mock)` / `org.musicare.metadata.musicbrainz.mock` / `v0.2.0`
-- manifest read from **inside** `plugin.zip`: id `…musicbrainz.mock`, `pluginSdkVersion
-  7.0.0`
+The app discovers plugins from GitHub: repositories tagged with the `musicare-plugin` topic,
+the **latest** release, the **first** asset ending in `.zip`, and `plugin.json` read from
+inside that zip. The asset must therefore be named `plugin.zip`, and the version in
+`plugin.json` must match the release tag (`v0.1.0`). Installation downloads
+`releases/download/v<version>/plugin.zip`.
 
-## Notes
+After *Settings → Plugins → Replace…* with this plugin frozen on device, the Home shows the
+two mock sections and the plugin detail page has **no** Account section.
 
-- **Why a separate id.** The app identifies an install by `manifest.id`, and the metadata
-  runtime keys its per-plugin data directory — `auth.json` included — by `plugin.id`
-  (`metadata_engine.py`). Keeping the official id would make the mock share the real
-  plugin's login and report the wrong identity at runtime.
-- **Behaviour is frozen on purpose.** A test fixture should not change under the tests;
-  rebuild only when the real plugin's behaviour has to be re-verified, and bump the
-  version if the identity patch changes.
-- **Contract pairing.** The mock's `pluginSdkVersion` must match the host SDK of the app
-  under test (`7.0.0` for app `1.0.5` and newer). The audio mock is a separate artifact
-  with its own contract, still `1.0.0`.
+## Publish
+
+```bash
+.venv/bin/musicare-build
+gh release create v0.1.0 plugin.zip --title "Mock Metadata 0.1.0" --notes-file notes.md
+```
+
+Bump `plugin.json` **and** `PLUGIN_VERSION` in `src/plugin.py` together: the manifest decides
+what the app installs, the class decides what the runtime reports, and a test compares them.
+`pluginSdkVersion` is checked against the installed host (`metadataContractVersion`): a plugin
+built for another contract is rejected at install time.

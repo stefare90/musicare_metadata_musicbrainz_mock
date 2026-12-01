@@ -1,0 +1,5 @@
+# Development tooling only (never vendored: the builder vendors requirements.txt).
+pytest>=8.0
+
+git+https://github.com/stefare90/musicare_plugin_sdk.git@main#subdirectory=python/sdk
+git+https://github.com/stefare90/musicare_plugin_sdk.git@main#subdirectory=python/plugin_builder
