@@ -111,3 +111,12 @@ built for another contract is rejected at install time.
 of the MusicBrainz plugin (contract `7.0.0`, rejected by the app) published as zip-only
 artifacts, so their tags and releases stay where they are and the new build continues from
 them.
+
+## License
+
+This plugin is licensed under the **GNU General Public License v3.0 only** (`GPL-3.0-only`);
+see [`LICENSE`](LICENSE). It is free and open source, and commercial use is allowed. Anyone
+who distributes the plugin or modified versions must publish the source code under the same
+license.
+
+Releases already published (v0.3.0) remain under the license with which they were released.
